@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL;
+---
+<Base titulo="Sobre mí">
+  <section class="seccion">
+    <div class="contenedor prosa">
+      <h1>Sobre mí</h1>
+      <p><em>[Texto de ejemplo: reemplazalo por tu bio.]</em></p>
+      <p>
+        Soy ecólogo de plantas. Estudio cómo el cambio en el uso del suelo afecta la estructura y la regeneración
+        de los bosques sudamericanos, combinando trabajo de campo, modelos estadísticos y simulaciones.
+      </p>
+      <p>
+        Fuera de la academia, armo simulaciones interactivas para enseñar ecología, hago videojuegos con amigos
+        y toco en la banda Nubila.
+      </p>
+      <p><a class="boton" href={`${base}#contacto`}>Contacto</a></p>
+    </div>
+  </section>
+</Base>

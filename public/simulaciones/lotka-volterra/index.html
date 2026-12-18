@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presas y depredadores</title>
+<style>
+  :root { --presa: #3f7d58; --depre: #b2473e; --texto: #1f2421; --suave: #5f665f; --borde: #e4e2dc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--texto); background: #fff; }
+  .app { display: grid; grid-template-columns: 1fr 250px; gap: 1rem; padding: 1rem; height: 100vh; }
+  .graficos { display: grid; grid-template-rows: minmax(0,1fr) minmax(0,1fr); gap: .75rem; min-height: 0; }
+  canvas { display: block; width: 100%; height: 100%; border: 1px solid var(--borde); border-radius: 10px; }
+  .panel { display: flex; flex-direction: column; gap: .8rem; }
+  label { display: block; font-size: .85rem; color: var(--suave); }
+  label b { color: var(--texto); float: right; font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: #c2861c; }
+  .leyenda span { display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin: 0 .3em 0 .8em; vertical-align: middle; }
+  button { font: inherit; padding: .45em 1em; border-radius: 999px; border: 1px solid var(--texto); background: #fff; cursor: pointer; }
+  button:hover { background: var(--texto); color: #fff; }
+  .botones { display: flex; gap: .5rem; }
+  @media (max-width: 640px) { .app { grid-template-columns: 1fr; height: auto; } .graficos { height: 360px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="graficos">
+    <canvas id="tiempo" aria-label="Poblaciones a lo largo del tiempo"></canvas>
+    <canvas id="fase" aria-label="Diagrama de fase presas contra depredadores"></canvas>
+  </div>
+  <div class="panel">
+    <div class="leyenda"><span style="background:var(--presa);margin-left:0"></span>Presas<span style="background:var(--depre)"></span>Depredadores</div>
+    <label>Crecimiento de presas (a) <b id="va"></b><input id="a" type="range" min="0.2" max="2" step="0.05" value="1"></label>
+    <label>Tasa de captura (b) <b id="vb"></b><input id="b" type="range" min="0.01" max="0.1" step="0.005" value="0.04"></label>
+    <label>Conversión en depredadores (c) <b id="vc"></b><input id="c" type="range" min="0.005" max="0.05" step="0.0025" value="0.02"></label>
+    <label>Mortalidad de depredadores (d) <b id="vd"></b><input id="d" type="range" min="0.2" max="2" step="0.05" value="0.8"></label>
+    <label>Presas iniciales <b id="vp0"></b><input id="p0" type="range" min="5" max="120" step="1" value="40"></label>
+    <label>Depredadores iniciales <b id="vq0"></b><input id="q0" type="range" min="1" max="60" step="1" value="9"></label>
+    <div class="botones"><button id="pausa">Pausa</button><button id="reiniciar">Reiniciar</button></div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const P = { a: 1, b: 0.04, c: 0.02, d: 0.8, p0: 40, q0: 9 };
+const MAXT = 60, DT = 0.01, PASOS_POR_CUADRO = 6;
+let t, presa, depre, serie, corriendo = true;
+
+function reiniciar() {
+  t = 0; presa = P.p0; depre = P.q0; serie = [[0, presa, depre]];
+}
+function derivadas(x, y) {
+  return [P.a * x - P.b * x * y, P.c * x * y - P.d * y];
+}
+function paso() { // Runge-Kutta de orden 4
+  const [k1x, k1y] = derivadas(presa, depre);
+  const [k2x, k2y] = derivadas(presa + DT / 2 * k1x, depre + DT / 2 * k1y);
+  const [k3x, k3y] = derivadas(presa + DT / 2 * k2x, depre + DT / 2 * k2y);
+  const [k4x, k4y] = derivadas(presa + DT * k3x, depre + DT * k3y);
+  presa = Math.max(0, presa + DT / 6 * (k1x + 2 * k2x + 2 * k3x + k4x));
+  depre = Math.max(0, depre + DT / 6 * (k1y + 2 * k2y + 2 * k3y + k4y));
+  t += DT;
+}
+
+function preparar(cv) {
+  const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * r || cv.height !== h * r) { cv.width = w * r; cv.height = h * r; }
+  const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  return [g, w, h];
+}
+function ejes(g, w, h, m, tx, ty) {
+  g.strokeStyle = '#ccc'; g.lineWidth = 1; g.beginPath();
+  g.moveTo(m, 8); g.lineTo(m, h - m); g.lineTo(w - 8, h - m); g.stroke();
+  g.fillStyle = '#5f665f'; g.font = '12px system-ui'; g.fillText(tx, w - 8 - g.measureText(tx).width, h - m + 16);
+  g.save(); g.translate(m - 10, 10); g.rotate(-Math.PI / 2); g.textAlign = 'right'; g.fillText(ty, 0, 0); g.restore();
+}
+function linea(g, pts, color) {
+  g.strokeStyle = color; g.lineWidth = 2; g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+}
+function dibujar() {
+  const maxY = Math.max(10, ...serie.map((s) => Math.max(s[1], s[2]))) * 1.1;
+  const maxP = Math.max(10, ...serie.map((s) => s[1])) * 1.1, maxQ = Math.max(10, ...serie.map((s) => s[2])) * 1.1;
+  let [g, w, h] = preparar($('tiempo')); const m = 30;
+  ejes(g, w, h, m, 'tiempo', 'individuos');
+  const X = (tt) => m + (tt / MAXT) * (w - m - 8), Y = (v) => h - m - (v / maxY) * (h - m - 8);
+  linea(g, serie.map((s) => [X(s[0]), Y(s[1])]), getComputedStyle(document.body).getPropertyValue('--presa'));
+  linea(g, serie.map((s) => [X(s[0]), Y(s[2])]), getComputedStyle(document.body).getPropertyValue('--depre'));
+  [g, w, h] = preparar($('fase'));
+  ejes(g, w, h, m, 'presas', 'depredadores');
+  const FX = (v) => m + (v / maxP) * (w - m - 8), FY = (v) => h - m - (v / maxQ) * (h - m - 8);
+  linea(g, serie.map((s) => [FX(s[1]), FY(s[2])]), '#c2861c');
+  const u = serie[serie.length - 1];
+  g.fillStyle = '#1f2421'; g.beginPath(); g.arc(FX(u[1]), FY(u[2]), 4, 0, 7); g.fill();
+}
+function bucle() {
+  if (corriendo && t < MAXT) {
+    for (let i = 0; i < PASOS_POR_CUADRO; i++) { paso(); }
+    serie.push([t, presa, depre]);
+  }
+  dibujar();
+  requestAnimationFrame(bucle);
+}
+for (const k of Object.keys(P)) {
+  const el = $(k), mostrar = () => ($('v' + k).textContent = (+el.value).toString());
+  el.value = P[k]; mostrar();
+  el.addEventListener('input', () => { P[k] = +el.value; mostrar(); if (k === 'p0' || k === 'q0') reiniciar(); });
+}
+$('pausa').onclick = () => { corriendo = !corriendo; $('pausa').textContent = corriendo ? 'Pausa' : 'Seguir'; };
+$('reiniciar').onclick = reiniciar;
+reiniciar(); bucle();
+</script>
+</body>
+</html>

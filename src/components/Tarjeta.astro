@@ -1,0 +1,38 @@
+---
+import { facetas, fechaCorta, type Faceta } from '../facetas';
+interface Props {
+  faceta: Faceta;
+  id: string;
+  data: { titulo: string; resumen: string; fecha: Date; imagen?: string };
+  mostrarFaceta?: boolean;
+}
+const { faceta, id, data, mostrarFaceta = false } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const f = facetas[faceta];
+const img = data.imagen ? (data.imagen.startsWith('http') ? data.imagen : base + data.imagen.replace(/^\//, '')) : null;
+---
+<a class="tarjeta" href={`${base}${faceta}/${id}/`} style={`--color:${f.color}`}>
+  {img ? <img src={img} alt="" loading="lazy" /> : <div class="sin-imagen"><span>{f.nombre}</span></div>}
+  <div class="cuerpo">
+    <span class="etiqueta">{mostrarFaceta && <><span class="punto"></span>{f.nombre} · </>}{fechaCorta(data.fecha)}</span>
+    <h3>{data.titulo}</h3>
+    <p class="suave">{data.resumen}</p>
+  </div>
+</a>
+
+<style>
+  .tarjeta {
+    display: flex; flex-direction: column; text-decoration: none; background: var(--superficie);
+    border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden;
+    border-top: 3px solid var(--color); transition: transform .15s, box-shadow .15s;
+  }
+  .tarjeta:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgb(0 0 0 / .07); }
+  img, .sin-imagen { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
+  .sin-imagen {
+    display: grid; place-items: center; color: var(--color); font-family: var(--fuente-titulo); font-size: 1.3rem;
+    background: color-mix(in srgb, var(--color) 10%, var(--superficie));
+  }
+  .cuerpo { padding: 1rem 1.1rem 1.2rem; }
+  .cuerpo h3 { margin: .3rem 0 .4rem; }
+  .cuerpo p { font-size: .95rem; margin: 0; }
+</style>
