@@ -1,0 +1,60 @@
+---
+import Base from '../../layouts/Base.astro';
+import Tarjeta from '../../components/Tarjeta.astro';
+import { facetas, ordenFacetas, type Faceta } from '../../facetas';
+import { items } from '../../datos';
+
+export function getStaticPaths() {
+  return ordenFacetas.map((faceta) => ({ params: { faceta } }));
+}
+const faceta = Astro.params.faceta as Faceta;
+const f = facetas[faceta];
+const lista = await items(faceta);
+const etiquetas = [...new Set(lista.flatMap((e) => e.data.etiquetas))].sort();
+---
+<Base titulo={f.nombre} descripcion={f.detalle}>
+  <section class="seccion" style={`--color:${f.color}`}>
+    <div class="contenedor">
+      <span class="etiqueta"><span class="punto"></span>{f.nombre}</span>
+      <h1>{f.lema}</h1>
+      <p class="suave prosa">{f.detalle}</p>
+      {etiquetas.length > 1 && (
+        <div class="filtros" data-filtros>
+          <button class="boton activo" data-etiqueta="">Todo</button>
+          {etiquetas.map((t) => <button class="boton" data-etiqueta={t}>{t}</button>)}
+        </div>
+      )}
+      {lista.length ? (
+        <div class="grilla">
+          {lista.map((e) => (
+            <div data-etiquetas={e.data.etiquetas.join('|')}>
+              <Tarjeta faceta={faceta} id={e.id} data={e.data} />
+            </div>
+          ))}
+        </div>
+      ) : <p class="suave">Pronto.</p>}
+    </div>
+  </section>
+</Base>
+
+<script>
+  const caja = document.querySelector('[data-filtros]');
+  caja?.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest('button');
+    if (!b) return;
+    const t = b.dataset.etiqueta;
+    caja.querySelectorAll('button').forEach((x) => x.classList.toggle('activo', x === b));
+    document.querySelectorAll<HTMLElement>('[data-etiquetas]').forEach((el) => {
+      el.hidden = !!t && !el.dataset.etiquetas!.split('|').includes(t);
+    });
+  });
+</script>
+
+<style>
+  .filtros { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0; }
+  .filtros .boton { background: none; cursor: pointer; font: inherit; font-size: .85rem; }
+  .filtros .boton.activo { background: var(--color); color: #fff; }
+  .grilla { margin-top: 1.5rem; }
+  .grilla > div { display: flex; }
+  .grilla > div > :global(a) { flex: 1; }
+</style>

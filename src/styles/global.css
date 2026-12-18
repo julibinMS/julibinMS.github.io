@@ -1,0 +1,58 @@
+:root {
+  --fondo: #faf9f6;
+  --superficie: #ffffff;
+  --texto: #1f2421;
+  --suave: #5f665f;
+  --borde: #e4e2dc;
+  --c-ciencia: #3f7d58;
+  --c-simulaciones: #c2861c;
+  --c-juegos: #6d4fb3;
+  --c-musica: #b2473e;
+  --ancho: 1080px;
+  --radio: 14px;
+  --fuente: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fuente-titulo: 'Fraunces', Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-size: 17px;
+  line-height: 1.6;
+}
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+h1, h2, h3 { font-family: var(--fuente-titulo); font-weight: 600; line-height: 1.2; margin: 0 0 .5em; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); }
+h3 { font-size: 1.2rem; }
+p { margin: 0 0 1em; }
+
+.contenedor { max-width: var(--ancho); margin: 0 auto; padding: 0 1.25rem; }
+.seccion { padding: 4.5rem 0; border-top: 1px solid var(--borde); }
+.seccion:first-of-type { border-top: 0; }
+.suave { color: var(--suave); }
+.etiqueta {
+  display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--color, var(--suave));
+}
+.punto { display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: var(--color); margin-right: .4em; }
+.boton {
+  display: inline-block; padding: .55em 1.1em; border-radius: 999px; text-decoration: none;
+  border: 1px solid var(--color, var(--texto)); color: var(--color, var(--texto)); font-weight: 500; font-size: .95rem;
+}
+.boton:hover { background: var(--color, var(--texto)); color: #fff; }
+.grilla { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.encabezado-seccion { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.marco {
+  width: 100%; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie);
+}
+.prosa { max-width: 70ch; }
+.prosa a { color: var(--color, var(--c-ciencia)); }
+@media (max-width: 640px) {
+  .marco[data-tipo="simulaciones"], .marco[data-tipo="juegos"] { height: 820px !important; }
+}

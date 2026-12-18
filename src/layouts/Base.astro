@@ -1,0 +1,61 @@
+---
+import '../styles/global.css';
+import { facetas, ordenFacetas } from '../facetas';
+
+interface Props { titulo?: string; descripcion?: string }
+const { titulo, descripcion = 'Ecología, simulaciones, videojuegos y música.' } = Astro.props;
+const nombre = 'Julián Medrano';
+const tituloCompleto = titulo ? `${titulo} · ${nombre}` : nombre;
+const base = import.meta.env.BASE_URL;
+const actual = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descripcion} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descripcion} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="barra">
+      <div class="contenedor barra-interior">
+        <a href={base} class="marca">{nombre}</a>
+        <nav>
+          {ordenFacetas.map((f) => (
+            <a href={`${base}${f}/`} style={`--color:${facetas[f].color}`} class:list={{ activo: actual.startsWith(`${base}${f}`) }}>
+              {facetas[f].nombre}
+            </a>
+          ))}
+          <a href={`${base}sobre-mi/`} class:list={{ activo: actual.startsWith(`${base}sobre-mi`) }}>Sobre mí</a>
+        </nav>
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer class="pie">
+      <div class="contenedor">
+        <p class="suave">© {new Date().getFullYear()} {nombre} · Hecho con Astro y publicado en GitHub Pages</p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .barra {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--fondo) 88%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde);
+  }
+  .barra-interior { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; flex-wrap: wrap; }
+  .marca { font-family: var(--fuente-titulo); font-weight: 600; font-size: 1.15rem; text-decoration: none; }
+  nav { display: flex; gap: 1.1rem; flex-wrap: wrap; font-size: .95rem; }
+  nav a { text-decoration: none; color: var(--suave); padding: .2em 0; border-bottom: 2px solid transparent; }
+  nav a:hover, nav a.activo { color: var(--texto); border-bottom-color: var(--color, var(--texto)); }
+  .pie { border-top: 1px solid var(--borde); padding: 2rem 0; font-size: .9rem; }
+</style>

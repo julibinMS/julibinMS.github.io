@@ -1,0 +1,120 @@
+---
+import Base from '../layouts/Base.astro';
+import Tarjeta from '../components/Tarjeta.astro';
+import { facetas, ordenFacetas, fechaCorta } from '../facetas';
+import { items, todos } from '../datos';
+
+const base = import.meta.env.BASE_URL;
+const porFaceta = await Promise.all(
+  ordenFacetas.map(async (f) => {
+    const lista = await items(f);
+    const destacados = lista.filter((e) => e.data.destacado);
+    return { f, lista: (destacados.length ? destacados : lista).slice(0, 3), total: lista.length };
+  }),
+);
+const simDestacada = (await items('simulaciones')).find((e) => e.data.destacado && e.data.embed);
+const novedades = (await todos()).slice(0, 6);
+const src = (u: string) => (u.startsWith('http') ? u : base + u.replace(/^\//, ''));
+---
+<Base>
+  <section class="seccion portada">
+    <div class="contenedor portada-grilla">
+      <div>
+        <p class="etiqueta">Ecología · Simulaciones · Juegos · Música</p>
+        <h1>Exploro sistemas vivos construyendo cosas.</h1>
+        <p class="bajada suave">
+          Soy Julián Medrano, ecólogo de plantas. Estudio cómo cambian los bosques, armo simulaciones para
+          entenderlos y enseñarlos, hago videojuegos con amigos y toco en Nubila.
+        </p>
+        <nav class="saltos">
+          {ordenFacetas.map((f) => (
+            <a class="boton" href={`#${f}`} style={`--color:${facetas[f].color}`}>{facetas[f].nombre}</a>
+          ))}
+        </nav>
+      </div>
+      <img class="retrato" src={`${base}img/bosque.webp`} alt="" />
+    </div>
+  </section>
+
+  {simDestacada && (
+    <section class="seccion" style={`--color:${facetas.simulaciones.color}`}>
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <div>
+            <span class="etiqueta">Probá esto</span>
+            <h2>{simDestacada.data.titulo}</h2>
+            <p class="suave">{simDestacada.data.resumen}</p>
+          </div>
+          <a class="boton" href={`${base}simulaciones/${simDestacada.id}/`}>Cómo funciona →</a>
+        </div>
+        <iframe class="marco" data-tipo="simulaciones" src={src(simDestacada.data.embed!)} title={simDestacada.data.titulo} style={`height:${simDestacada.data.alto}px`} loading="lazy"></iframe>
+      </div>
+    </section>
+  )}
+
+  {porFaceta.map(({ f, lista, total }) => (
+    <section class="seccion" id={f} style={`--color:${facetas[f].color}`}>
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <div>
+            <span class="etiqueta"><span class="punto"></span>{facetas[f].nombre}</span>
+            <h2>{facetas[f].lema}</h2>
+          </div>
+          {total > 0 && <a class="boton" href={`${base}${f}/`}>Ver todo ({total}) →</a>}
+        </div>
+        {lista.length ? (
+          <div class="grilla">{lista.map((e) => <Tarjeta faceta={f} id={e.id} data={e.data} />)}</div>
+        ) : (
+          <p class="suave">Pronto.</p>
+        )}
+      </div>
+    </section>
+  ))}
+
+  <section class="seccion">
+    <div class="contenedor">
+      <h2>Últimas novedades</h2>
+      <ol class="novedades">
+        {novedades.map((e) => (
+          <li style={`--color:${facetas[e.faceta].color}`}>
+            <span class="etiqueta"><span class="punto"></span>{fechaCorta(e.data.fecha)}</span>
+            <a href={`${base}${e.faceta}/${e.id}/`}>{e.data.titulo}</a>
+            <span class="suave">· {facetas[e.faceta].nombre}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="seccion" id="contacto">
+    <div class="contenedor">
+      <h2>Contacto</h2>
+      <p class="suave">¿Querés usar una simulación en clase, colaborar en un proyecto o invitar a Nubila? Escribime.</p>
+      <p class="redes">
+        <a class="boton" href="mailto:CAMBIAR@ejemplo.com">Email</a>
+        <a class="boton" href="https://github.com/julibinMS">GitHub</a>
+        <a class="boton" href="#">Google Scholar</a>
+        <a class="boton" href="#">ORCID</a>
+        <a class="boton" href="#">Instagram de Nubila</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .portada { padding-top: 5rem; }
+  .portada-grilla { display: grid; grid-template-columns: 1.4fr 1fr; gap: 3rem; align-items: center; }
+  .bajada { font-size: 1.15rem; max-width: 52ch; }
+  .retrato { border-radius: 50% 50% var(--radio) var(--radio); aspect-ratio: 4 / 5; object-fit: cover; width: 100%; }
+  .saltos { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
+  .novedades { list-style: none; padding: 0; margin: 0; }
+  .novedades li { padding: .8rem 0; border-bottom: 1px solid var(--borde); display: flex; gap: .8rem; flex-wrap: wrap; align-items: baseline; }
+  .novedades .etiqueta { min-width: 7.5rem; }
+  .novedades a { font-weight: 500; text-decoration: none; }
+  .novedades a:hover { text-decoration: underline; }
+  .redes { display: flex; flex-wrap: wrap; gap: .6rem; }
+  @media (max-width: 760px) {
+    .portada-grilla { grid-template-columns: 1fr; }
+    .retrato { max-width: 260px; }
+  }
+</style>
